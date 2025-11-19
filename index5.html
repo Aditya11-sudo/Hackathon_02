@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Teacher Assistant — Prototype</title>
+  <meta name="description" content="Prototype AI Teacher Assistant: grading, differentiated content, lessons, chatbot, alerts, mental health support."/>
+  <style>
+    :root{
+      --bg:#f7fafc; --card:#fff; --accent:#0f62fe; --accent-dark:#0958d9; --muted:#6b7280;
+      --radius:12px; --pad:18px; --max-width:1200px; --mono: ui-monospace, Menlo, Monaco, monospace;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:var(--bg);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;color:#0f1724}
+    .wrap{max-width:var(--max-width);margin:28px auto;padding:12px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+    h1{font-size:1.125rem;margin:0}
+    .lead{color:var(--muted);font-size:0.95rem}
+    main{display:grid;grid-template-columns:1fr 360px;gap:18px}
+    @media (max-width:980px){ main{grid-template-columns:1fr} }
+
+    .card{background:var(--card);border-radius:var(--radius);box-shadow:0 8px 24px rgba(2,6,23,0.06);padding:var(--pad)}
+    label{display:block;font-size:0.9rem;margin-bottom:6px;color:var(--muted)}
+    input[type="text"], textarea, select, input[type="file"]{width:100%;padding:10px;border-radius:10px;border:1px solid #e6edf3;font-size:0.95rem;background:transparent}
+    textarea{min-height:110px;resize:vertical}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .btn{appearance:none;border:0;background:var(--accent);color:white;padding:9px 12px;border-radius:10px;cursor:pointer;font-weight:600;font-size:0.95rem}
+    .btn.ghost{background:transparent;color:var(--accent);border:1px solid #e6edf3}
+    .muted{color:var(--muted);font-size:0.9rem}
+    .result{background:#f8fafc;border:1px solid #e6eef7;padding:12px;border-radius:10px;margin-top:12px;white-space:pre-wrap;font-family:var(--mono)}
+    footer{margin-top:22px;color:var(--muted);font-size:0.9rem;text-align:center}
+    .section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+    .badge{background:#eef2ff;color:#0b5cff;padding:5px 8px;border-radius:999px;font-weight:700;font-size:0.8rem}
+    .small{font-size:0.85rem;color:var(--muted)}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .mono{font-family:var(--mono)}
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:#fbfdff;border:1px solid #eef6ff;color:var(--muted);font-weight:600}
+    .danger{color:#b91c1c}
+    .success{color:#065f46}
+    .hidden{display:none}
+    /* mobile spacing */
+    @media (max-width:640px){ .wrap{padding:10px;margin:12px} .card{padding:14px} .btn{padding:8px 10px} }
+  </style>
+</head>
+<body>
+  <div class="wrap" role="application" aria-label="AI Teacher Assistant">
+    <header>
+      <div>
+        <h1>AI Teacher Assistant</h1>
+        <div class="lead">Automate grading, create leveled content, draft lessons, support learners and wellbeing.</div>
+      </div>
+      <div class="muted">Prototype • SDG 4 • For development only</div>
+    </header>
+
+    <main>
+
+      <!-- LEFT: Primary features -->
+      <div>
+
+        <!-- Differentiated Content Generator -->
+        <section class="card" aria-labelledby="diff-title">
+          <div class="section-title">
+            <h2 id="diff-title" style="margin:0;font-size:1rem">Differentiated Content Generator</h2>
+            <div class="badge">leveled readings & resources</div>
+          </div>
+
+          <label for="dc_source">Source text</label>
+          <textarea id="dc_source" placeholder="Paste a chapter summary, paragraph or upload a file..."></textarea>
+
+          <label for="dc_upload" style="margin-top:8px">Upload (optional)</label>
+          <input id="dc_upload" type="file" accept=".txt,.pdf,.docx">
+
+          <div class="row" style="margin-top:10px">
+            <button class="btn" id="dc_generate">Generate</button>
+            <button class="btn ghost" id="dc_clear">Clear</button>
+          </div>
+
+          <div id="dc_output" class="result hidden" aria-live="polite"></div>
+        </section>
+
+        <!-- Assessment & Feedback Engine -->
+        <section class="card" aria-labelledby="assess-title" style="margin-top:18px">
+          <div class="section-title">
+            <h2 id="assess-title" style="margin:0;font-size:1rem">Assessment & Feedback Engine</h2>
+            <div class="badge">rubric-driven feedback</div>
+          </div>
+          <p class="small">Provide a rubric (JSON or keywords) and a model answer or solution key for best results.</p>
+
+          <label for="assess_rubric">Rubric / Model answer</label>
+          <textarea id="assess_rubric" placeholder='{"facts":0.5,"clarity":0.3,"logic":0.2} OR paste model answer'></textarea>
+
+          <label for="assess_answer" style="margin-top:8px">Student answer</label>
+          <textarea id="assess_answer" placeholder="Student response (text or code)"></textarea>
+
+          <div class="row" style="margin-top:10px">
+            <button class="btn" id="assess_grade">Grade & Feedback</button>
+            <button class="btn ghost" id="assess_batch">Batch CSV</button>
+          </div>
+
+          <div id="assess_result" class="result hidden" aria-live="polite"></div>
+        </section>
+
+        <!-- Lesson Plan Drafting -->
+        <section class="card" aria-labelledby="lesson-title" style="margin-top:18px">
+          <div class="section-title">
+            <h2 id="lesson-title" style="margin:0;font-size:1rem">Lesson Plan Drafting</h2>
+            <div class="badge">45-minute plan</div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="lesson_subject">Subject</label>
+              <input id="lesson_subject" type="text" placeholder="e.g., Math">
+            </div>
+            <div>
+              <label for="lesson_topic">Topic</label>
+              <input id="lesson_topic" type="text" placeholder="e.g., Fractions">
+            </div>
+          </div>
+          <label for="lesson_standard" style="margin-top:8px">Standard</label>
+          <input id="lesson_standard" type="text" placeholder="e.g., 5.NF.A.1">
+
+          <div class="row" style="margin-top:10px">
+            <button class="btn" id="lesson_generate">Draft Lesson Plan</button>
+            <button class="btn ghost" id="lesson_download">Download</button>
+          </div>
+
+          <div id="lesson_result" class="result hidden mono" aria-live="polite"></div>
+        </section>
+
+        <!-- Chatbot -->
+        <section class="card" aria-labelledby="chat-title" style="margin-top:18px">
+          <div class="section-title">
+            <h2 id="chat-title" style="margin:0;font-size:1rem">24/7 Course Q&amp;A Chatbot</h2>
+            <div class="badge">course-specific</div>
+          </div>
+
+          <label for="chat_upload">Upload course materials (optional)</label>
+          <input id="chat_upload" type="file" multiple accept=".txt,.pdf,.docx,.pptx">
+          <div class="small" style="margin-top:6px">When backend is connected, uploads will be indexed for course-specific answers.</div>
+
+          <label for="chat_query" style="margin-top:8px">Ask a question</label>
+          <input id="chat_query" type="text" placeholder="e.g., Why does temperature affect photosynthesis?">
+
+          <div class="row" style="margin-top:10px">
+            <button class="btn" id="chat_ask">Ask Chatbot</button>
+            <button class="btn ghost" id="chat_clear">Clear</button>
+          </div>
+
+          <div id="chat_result" class="result hidden" aria-live="polite"></div>
+        </section>
+
+        <!-- Personalized Pathways & Alerts -->
+        <section class="card" style="margin-top:18px">
+          <div class="section-title">
+            <h2 style="margin:0;font-size:1rem">Personalized Pathways & Struggling-Student Alerts</h2>
+            <div class="badge">recommendations & alerts</div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="pp_student">Student ID / Name</label>
+              <input id="pp_student" type="text" placeholder="Student name or ID">
+            </div>
+            <div>
+              <label for="pp_diag">Diagnostic score (0-100)</label>
+              <input id="pp_diag" type="text" placeholder="e.g., 68">
+            </div>
+          </div>
+
+          <div style="margin-top:10px" class="row">
+            <button class="btn" id="pp_recommend">Get Learning Pathway</button>
+            <button class="btn ghost" id="pp_alerts">Check Alerts</button>
+          </div>
+
+          <div id="pp_result" class="result hidden mono"></div>
+        </section>
+
+        <!-- Mental Health & Wellness (detailed) -->
+        <section class="card" style="margin-top:18px" aria-labelledby="mh-title">
+          <div class="section-title">
+            <h2 id="mh-title" style="margin:0;font-size:1rem">Mental Health & Wellness Tech</h2>
+            <div class="badge">empathy-first</div>
+          </div>
+
+          <p class="small">Private mood check-ins, trend tracking, empathetic suggestions, and crisis-safe guidance. This is not medical care.</p>
+
+          <label for="mh_mood">How are you feeling today?</label>
+          <select id="mh_mood">
+            <option value="">Select...</option>
+            <option>😊 Happy</option>
+            <option>😐 Neutral</option>
+            <option>😟 Stressed</option>
+            <option>😢 Sad</option>
+            <option>😡 Angry</option>
+            <option>😴 Tired</option>
+            <option>😰 Anxious</option>
+          </select>
+
+          <label for="mh_note" style="margin-top:8px">Short note (optional)</label>
+          <textarea id="mh_note" placeholder="How have you been feeling?"></textarea>
+
+          <div class="row" style="margin-top:10px">
+            <button class="btn" id="mh_check">Check Mood</button>
+            <button class="btn ghost" id="mh_tips">Self-Care Tips</button>
+            <button class="btn ghost" id="mh_crisis">Crisis Guidance</button>
+          </div>
+
+          <hr style="margin:12px 0">
+          <h3 style="margin:0">Mood trend</h3>
+          <p class="small">Your recent check-ins (local demo). For production store securely with consent.</p>
+          <div id="mh_trend" class="result hidden mono"></div>
+
+          <div id="mh_result" class="result hidden mono" style="margin-top:12px"></div>
+        </section>
+
+      </div>
+
+      <!-- RIGHT: Admin & utilities -->
+      <aside>
+        <div class="card" aria-labelledby="admin-title">
+          <h3 id="admin-title" style="margin:0 0 8px 0">Admin & Quick Tools</h3>
+          <div class="small">Utilities for teachers and admins (simulated).</div>
+
+          <div style="margin-top:12px">
+            <button class="btn" id="attend_run">Run Attendance Tracker</button>
+          </div>
+
+          <div style="margin-top:12px">
+            <button class="btn" id="parent_gen">Generate Parent Message</button>
+          </div>
+
+          <div style="margin-top:12px">
+            <button class="btn" id="translate_parent">Translate Message</button>
+          </div>
+
+          <div style="margin-top:12px">
+            <button class="btn" id="curriculum_check">Curriculum Alignment Check</button>
+          </div>
+
+          <hr style="margin:12px 0">
+          <div class="small">Presets & Integrations</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+            <div class="pill">Multilingual</div>
+            <div class="pill">LMS-ready</div>
+            <div class="pill">Teacher override</div>
+            <div class="pill">Offline mode</div>
+          </div>
+
+          <hr style="margin:12px 0">
+          <div class="row" style="margin-top:8px">
+            <button class="btn" id="export_all">Export (JSON)</button>
+            <button class="btn ghost" id="import_all">Import</button>
+          </div>
+
+          <p class="small" style="margin-top:10px">Note: This is a frontend demo. Connect backend endpoints to enable real AI and secure data storage.</p>
+        </div>
+      </aside>
+
+    </main>
+
+    <footer>Prototype • Replace simulated logic with secure backend and LLM calls for production. Handle MH data with consent & strong privacy controls.</footer>
+  </div>
+
+  <!-- JavaScript: feature logic and simulated backend -->
+  <script>
+  /*************************************************************************
+   * AI Teacher Assistant - Single-file Frontend Prototype
+   * - All features simulated client-side for prototyping.
+   * - Replace `simulate` branches or implement /api/* endpoints to integrate real AI backends.
+   *
+   * Security notes:
+   * - Mental-health data is sensitive. In production, require user consent and secure storage & access.
+   * - For LLM calls, make server-side requests (do not expose API keys in frontend).
+   *************************************************************************/
+
+  // ---------- small helpers ----------
+  function $(id){ return document.getElementById(id); }
+  function show(el){ el.classList.remove('hidden'); }
+  function hide(el){ el.classList.add('hidden'); }
+  function text(el, v){ el.textContent = v; }
+
+  // Generic POST wrapper: try a backend endpoint, fallback to simulate
+  async function postJSON(path, payload = {}) {
+    try {
+      const resp = await fetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!resp.ok) throw new Error('backend error');
+      return await resp.json();
+    } catch (e) {
+      // fallback simulation
+      console.warn('Backend unavailable, using simulated response for', path);
+      await new Promise(r => setTimeout(r, 400)); // simulate latency
+      return simulate(path, payload);
+    }
+  }
+
+  // Simulated responses: Replace these server-side
+  function simulate(path, payload){
+    if (path.endsWith('/api/differentiate') || path.endsWith('/dc/generate')){
+      const text = payload.text || payload.source || 'Plants use sunlight to make food in chloroplasts.';
+      return {
+        lvl3: text,
+        lvl2: text.split('.').slice(0,2).join('.').trim() + '.',
+        lvl1: text.split('.').slice(0,1).join('.').trim() + '.',
+        flashcards: [{q:'What captures sunlight?', a:'Chlorophyll'},{q:'What is made?', a:'Glucose'}],
+        mcqs: [{q:'Which gas is released?', options:['Oxygen','Carbon dioxide'], ans:0}],
+        vocab: ['chlorophyll','photosynthesis']
+      };
+    }
+    if (path.endsWith('/api/assess') || path.endsWith('/af/grade')){
+      const answer = payload.answer || payload.student || '';
+      // simple heuristics for demo
+      const length = Math.max(0, Math.min(100, answer.length));
+      const score = Math.round(40 + (length % 61) * (60/61));
+      const feedback = `Score: ${score}/100\n- Strengths: Clear keywords detected.\n- Improve: Expand explanation, show steps.\n- Action: Review topic video #3 and try 5 practice items.`;
+      return { score, feedback, meta:{simulated:true} };
+    }
+    if (path.endsWith('/api/lesson') || path.endsWith('/lp/create')){
+      const subj = payload.subject || payload.topic || 'Topic';
+      const plan = `45-minute Lesson Plan: ${subj}\n\nObjectives:\n- Understand key idea\n- Apply with 2 worked examples\n\nMaterials:\n- Whiteboard, markers, worksheet\n\nActivity (25 min):\n- Guided practice -> pair work -> discussion\n\nAssessment (10 min):\n- 3 short problems + exit ticket\n\nNotes: Differentiate by giving simpler prompts to struggling students.`;
+      return { plan };
+    }
+    if (path.endsWith('/api/chat') || path.endsWith('/chat/ask')){
+      const q = payload.query || payload.question || 'Question';
+      return { answer: `Simulated course-specific answer to: "${q}". (Real system would use RAG from uploaded materials.)` };
+    }
+    if (path.endsWith('/api/pathway') || path.endsWith('/pw/next')){
+      const score = Number(payload.score || payload.diag || 50);
+      if (score >= 85) return { path: 'Advance to enrichment module: Problems Set C and project.' };
+      if (score >= 60) return { path: 'Practice core examples, assign worksheet B and a short quiz.' };
+      return { path: 'Remedial micro-lesson, 10-minute video, 2 guided practice tasks.' };
+    }
+    if (path.endsWith('/api/alerts') || path.endsWith('/ss/check')){
+      // payload: missed, drop
+      const missed = Number(payload.missed || payload.missed_assignments || 0);
+      const drop = Number(payload.drop || payload.score_drop || 0);
+      const alerts = [];
+      if (missed > 2) alerts.push('Missed multiple assignments — trigger outreach.');
+      if (drop >= 20) alerts.push('Sharp score drop detected — schedule 1:1.');
+      if (!alerts.length) alerts.push('No immediate alerts detected.');
+      return { alerts, suggested: alerts.join(' ') };
+    }
+    if (path.endsWith('/api/attendance') || path.endsWith('/attend/run')){
+      // simulate NLP participation summary
+      return { summary: 'Attendance recorded. Participation summary: Alice (3 comments), Bob (2 questions), Carlos (low participation).' };
+    }
+    if (path.endsWith('/api/parent') || path.endsWith('/pc/email')){
+      const student = payload.student || 'Student';
+      const message = `Dear Parent/Guardian,\n\n${student} is making steady progress. Suggested next steps: encourage daily reading and complete practice worksheet.\n\nRegards,\nTeacher`;
+      return { message };
+    }
+    if (path.endsWith('/api/translate')){
+      // simulate translation
+      return { text: `Translated (${payload.lang || 'es'}): ${payload.text}` };
+    }
+    if (path.endsWith('/api/curriculum') || path.endsWith('/ca/check')){
+      return { report: `Found potential misalignment: lessons cover concept A but not practical application B. Consider adding assessment that maps to ${payload.standard || 'standard'}.` };
+    }
+    if (path.endsWith('/api/mh/analyze')){
+      // simple sentiment mapping
+      const mood = payload.mood || '';
+      let analysis = `You reported: ${mood}. `;
+      if (mood.includes('Stressed') || mood.includes('Anxious') || mood.includes('Sad')) {
+        analysis += 'Indicators suggest stress or low mood. Recommend a short check-in with teacher and some self-care activities.';
+      } else {
+        analysis += 'No immediate concerns flagged. Keep tracking.';
+      }
+      return { analysis };
+    }
+    if (path.endsWith('/api/export') || path.endsWith('/export')){
+      return { ok:true };
+    }
+    // default simulated response
+    return { ok:true, msg:'simulated' };
+  }
+
+  // ---------- DIFFERENTIATED CONTENT ----------
+  $('dc_generate').addEventListener('click', async () => {
+    const text = $('dc_source').value.trim();
+    if (!text && !$('dc_upload').files.length) { alert('Provide source text or upload a document.'); return; }
+    // In production, upload file or send text to server.
+    const resp = await postJSON('/api/differentiate', { text });
+    const out = [];
+    out.push('--- Grade 3 reading ---\n' + (resp.lvl1 || resp.lvl1));
+    out.push('\n--- Grade 7 reading ---\n' + (resp.lvl2 || resp.lvl2));
+    out.push('\n--- Original / Teacher level ---\n' + (resp.lvl3 || text));
+    out.push('\n--- Flashcards ---\n' + JSON.stringify(resp.flashcards || [], null, 2));
+    out.push('\n--- MCQs ---\n' + JSON.stringify(resp.mcqs || [], null, 2));
+    out.push('\n--- Vocabulary ---\n' + JSON.stringify(resp.vocab || [], null, 2));
+    $('dc_output').textContent = out.join('\n');
+    show($('dc_output'));
+  });
+  $('dc_clear').addEventListener('click', () => {
+    $('dc_source').value=''; $('dc_output').textContent=''; hide($('dc_output'));
+    $('dc_upload').value='';
+  });
+
+  // ---------- ASSESSMENT & FEEDBACK ----------
+  $('assess_grade').addEventListener('click', async () => {
+    const rubric = $('assess_rubric').value.trim();
+    const answer = $('assess_answer').value.trim();
+    if (!rubric || !answer) { alert('Please provide rubric/model answer and student answer.'); return; }
+    const resp = await postJSON('/api/assess', { rubric, answer });
+    const txt = `Automated Feedback\n\nScore: ${resp.score || 'N/A'}\n\nFeedback:\n${resp.feedback || resp.message || 'No detailed feedback available.'}\n\nMeta:\n${JSON.stringify(resp.meta || {}, null,2)}`;
+    $('assess_result').textContent = txt; show($('assess_result'));
+  });
+  $('assess_batch').addEventListener('click', () => {
+    alert('Batch grading: upload CSV to backend endpoint /api/assess/batch (not implemented in demo).');
+  });
+
+  // ---------- LESSON PLAN ----------
+  $('lesson_generate').addEventListener('click', async () => {
+    const subject = $('lesson_subject').value.trim();
+    const topic = $('lesson_topic').value.trim();
+    const standard = $('lesson_standard').value.trim();
+    if (!topic || !subject) { alert('Enter subject and topic.'); return; }
+    const resp = await postJSON('/api/lesson', { subject, topic, standard });
+    $('lesson_result').textContent = resp.plan || resp.plan || 'No plan generated.';
+    show($('lesson_result'));
+  });
+  $('lesson_download').addEventListener('click', () => {
+    const text = $('lesson_result').textContent || '';
+    if (!text) { alert('No lesson to download.'); return; }
+    const blob = new Blob([text], { type:'text/plain' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lesson-plan.txt'; a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  // ---------- CHATBOT ----------
+  $('chat_ask').addEventListener('click', async () => {
+    const q = $('chat_query').value.trim();
+    if (!q) { alert('Enter a question.'); return; }
+    // in production: upload materials first; here simulation uses uploaded filenames as context
+    const files = $('chat_upload').files;
+    const filenames = Array.from(files).map(f => f.name);
+    const resp = await postJSON('/api/chat', { query: q, context_files: filenames });
+    $('chat_result').textContent = resp.answer || resp.message;
+    show($('chat_result'));
+  });
+  $('chat_clear').addEventListener('click', () => { $('chat_query').value=''; hide($('chat_result')); });
+
+  // ---------- PATHWAYS & ALERTS ----------
+  $('pp_recommend').addEventListener('click', async () => {
+    const student = $('pp_student').value.trim();
+    const diag = Number($('pp_diag').value);
+    if (!student || isNaN(diag)) { alert('Provide student and diagnostic score (0-100).'); return; }
+    const resp = await postJSON('/api/pathway', { student, score: diag });
+    $('pp_result').textContent = `Recommendation for ${student}:\n\n${resp.path || resp.recommendation}`;
+    show($('pp_result'));
+  });
+  $('pp_alerts').addEventListener('click', async () => {
+    const student = $('pp_student').value.trim();
+    // In production: integrate LMS assignment logs and time-on-task metrics
+    const resp = await postJSON('/api/alerts', { student, missed_assignments: 0, score_drop:0 });
+    $('pp_result').textContent = `Alerts for ${student}:\n\n${(resp.alerts && resp.alerts.join('\\n')) || resp.suggested || 'No alerts.'}`;
+    show($('pp_result'));
+  });
+
+  // ---------- MENTAL HEALTH & WELLNESS ----------
+  const mh_history = [];
+  $('mh_check').addEventListener('click', async () => {
+    const mood = $('mh_mood').value;
+    const note = $('mh_note').value.trim();
+    if (!mood) { alert('Select a mood first.'); return; }
+    // store locally (demo); production: consent + secure backend
+    mh_history.push({ mood, note, date: new Date().toISOString() });
+
+    const resp = await postJSON('/api/mh/analyze', { mood, note });
+    $('mh_result').textContent = resp.analysis || resp.message || 'No analysis available.';
+    show($('mh_result'));
+    updateMoodTrend();
+  });
+  $('mh_tips').addEventListener('click', () => {
+    const tips = `Self-care Tips:\n\n• Try 3 deep breaths (4-4-4)\n• Take a short walk or stretch\n• Drink water and rest eyes\n• Break tasks into 10-minute chunks\n• Talk with a trusted teacher/friend`;
+    $('mh_result').textContent = tips; show($('mh_result'));
+  });
+  $('mh_crisis').addEventListener('click', () => {
+    const crisis = `CRISIS GUIDANCE (non-medical):\n\nIf you are in immediate danger or think you may hurt yourself or someone else:\n• Call your local emergency number immediately.\n• Reach out to a trusted adult or school counselor now.\n• If available, call your local suicide prevention hotline.\n\nThis tool does not provide medical care. Seek professional help.`;
+    $('mh_result').textContent = crisis; show($('mh_result'));
+  });
+  function updateMoodTrend(){
+    if (!mh_history.length) return;
+    const lines = mh_history.slice().reverse().map(e => `${new Date(e.date).toLocaleString()}: ${e.mood} ${e.note ? ' — ' + e.note : ''}`);
+    $('mh_trend').textContent = lines.join('\\n\\n');
+    show($('mh_trend'));
+  }
+
+  // ---------- ASSESSMENT BATCH / ADMIN ----------
+  $('attend_run').addEventListener('click', async () => {
+    const resp = await postJSON('/api/attendance', {});
+    alert(resp.summary || resp.message || 'Attendance simulated.');
+  });
+
+  $('parent_gen').addEventListener('click', async () => {
+    const student = prompt('Enter student name for parent message:');
+    if (!student) return;
+    const resp = await postJSON('/api/parent', { student });
+    alert('Parent message generated (simulated):\\n\\n' + (resp.message || resp.msg));
+  });
+
+  $('translate_parent').addEventListener('click', async () => {
+    const text = prompt('Paste parent message to translate:');
+    if (!text) return;
+    const lang = prompt('Language code (e.g., es, hi, fr):','es');
+    const resp = await postJSON('/api/translate', { text, lang });
+    alert('Translated text (simulated):\\n\\n' + (resp.text || 'N/A'));
+  });
+
+  $('curriculum_check').addEventListener('click', async () => {
+    const standard = prompt('Enter standard to check against (e.g., 5.NF.A.1):','');
+    if (!standard) return;
+    const resp = await postJSON('/api/curriculum', { standard });
+    alert('Curriculum alignment (simulated):\\n\\n' + (resp.report || 'No report'));
+  });
+
+  // export/import
+  $('export_all').addEventListener('click', () => {
+    const data = {
+      // In production, export actual stored data
+      timestamp: new Date().toISOString(),
+      mh_history,
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ai-teacher-export.json'; a.click(); URL.revokeObjectURL(a.href);
+  });
+  $('import_all').addEventListener('click', () => {
+    alert('Import requires server-side endpoint in production. (Not implemented in demo.)');
+  });
+
+  // accessibility: keyboard shortcuts (demo)
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey && e.key === 'd') { $('dc_generate').focus(); }
+    if (e.altKey && e.key === 'g') { $('assess_grade').focus(); }
+  });
+
+  // simple startup actions
+  (function init(){
+    console.log('AI Teacher Assistant prototype loaded. Endpoints: implement /api/* to integrate real AI.');
+  })();
+
+  </script>
+</body>
+</html>
